@@ -103,30 +103,25 @@
      ===================================================================== */
   $("#regForm").addEventListener("submit",e=>{
     e.preventDefault();
-    const code=($("#stuCode").value||"").trim().toUpperCase();
+    // Student code removed (Oct 2026): the test opens without a code.
+    // Staff QA can still open test mode with ?code=MPU-TEST in the URL.
+    const code=(new URLSearchParams(location.search).get("code")||"").trim().toUpperCase();
     const name=$("#stuName").value.trim();
     const age=parseInt($("#stuAge").value,10);
     const err=$("#regError");
-    if(!code){ return fail("Please enter your student code to start."); }
     if(!name){ return fail("Please enter the student's name."); }
     if(isNaN(age)||age<CONFIG.ageMin||age>CONFIG.ageMax){
       return fail(`Please enter an age between ${CONFIG.ageMin} and ${CONFIG.ageMax}.`);
     }
     if(!$("#consentBox").checked){ return fail("Please tick the consent box (parent/teacher) to begin."); }
     err.hidden=true;
-    // validate the one-time, device-locked student code before starting
-    const btn=$("#startBtn"); btn.disabled=true; const t0=btn.textContent; btn.textContent="Checking code…";
-    validateCode(code, name).then(res=>{
-      btn.disabled=false; btn.textContent=t0;
-      if(!res.ok){ return fail(res.message||"That code cannot be used. Please ask your teacher."); }
-      S.accessCode=code;
-      S.isTest=isTestCode(code);
-      S.attemptId = (S.isTest?"TEST-":"") + "pu-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
-      S.student={ name, age, school:$("#stuSchool").value.trim(),
-        cls:$("#stuClass").value.trim(), date:new Date().toLocaleDateString() };
-      if(S.isTest) showTestBadge();
-      show("instructions");
-    });
+    S.accessCode=code;
+    S.isTest=isTestCode(code);
+    S.attemptId = (S.isTest?"TEST-":"") + "pu-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
+    S.student={ name, age, school:$("#stuSchool").value.trim(),
+      cls:$("#stuClass").value.trim(), date:new Date().toLocaleDateString() };
+    if(S.isTest) showTestBadge();
+    show("instructions");
     function fail(m){ err.textContent=m; err.hidden=false; return false; }
   });
   /* Validate the student code (one-time use, locked to one device/IP) via n8n. */
